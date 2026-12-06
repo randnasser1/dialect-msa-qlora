@@ -1,0 +1,14 @@
+# evaluation and data preparation (CPU is enough)
+sacrebleu>=2.4
+pyyaml>=6.0
+py7zr>=0.20        # unpacks the Dial2MSA-Verified test archive
+
+# prompting and QLoRA (GPU; on Kaggle torch/transformers/accelerate are preinstalled)
+torch>=2.2
+transformers>=4.46
+accelerate>=0.34
+peft>=0.13
+bitsandbytes>=0.44
+
+# tests
+pytest>=8

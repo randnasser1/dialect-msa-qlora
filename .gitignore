@@ -1,0 +1,27 @@
+# data: licensed corpora are never committed (see DATA.md)
+data/*
+!data/README.md
+
+# training outputs
+outputs/
+runs/
+wandb/
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# secrets and tools
+.env
+kaggle.json
+.claude/
+.DS_Store
