@@ -41,7 +41,7 @@ The English and French sides are not distributed (copyright on BTEC). This proje
 >
 > Dear CAMeL Lab team,
 >
-> I'm Rand Mansour (Princess Sumaya University for Technology). I downloaded the MADAR Parallel Corpus through your form and am using the train split to fine-tune small open LLMs (QLoRA) for dialect-to-MSA translation, for non-commercial research.
+> I'm Rand Mansour, an independent researcher with a B.Sc. in AI and Data Science from Princess Sumaya University for Technology. I downloaded the MADAR Parallel Corpus through your form and am using the train split to fine-tune small open LLMs (QLoRA) for dialect-to-MSA translation, for non-commercial research.
 >
 > 1. May I publish the resulting LoRA adapter weights on Hugging Face, with your copyright notice, a link to the corpus and the LREC 2018 citation, without any corpus text?
 > 2. May I quote a small number of MADAR test sentences with model outputs in a paper or README for error analysis?
