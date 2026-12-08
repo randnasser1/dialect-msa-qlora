@@ -4,7 +4,7 @@ Can a small open LLM (1.5B–7B parameters), fine-tuned cheaply with QLoRA on pa
 
 Everything here runs on free tools: one Kaggle T4 GPU for prompting and training, and a CPU for data preparation and scoring. No paid APIs.
 
-**Status (December 2026):** the data pipeline and scoring have been run on the real PADIC and Dial2MSA-Verified data. Training, resuming and generation were smoke-tested on CPU with a tiny model (transformers 5.26, peft 0.22). The 4-bit GPU path and all real model runs are still to do, so the only numbers below are the copy-the-input floor.
+**Status (December 2026):** the data pipeline and scoring have been run on the real MADAR (v1.1), PADIC and Dial2MSA-Verified data. Training, resuming and generation were smoke-tested on CPU with a tiny model (transformers 5.26, peft 0.22). The 4-bit GPU path and all real model runs are still to do, so the only numbers below are the copy-the-input floor.
 
 ## Data
 
@@ -15,7 +15,7 @@ Everything here runs on free tools: one Kaggle T4 GPU for prompting and training
 | Dial2MSA-Verified | Egyptian, Gulf, Levantine, Maghrebi tweets, 2–3 references | research only |
 | NADI 2023/2024 MT dev sets | Egyptian, Emirati, Jordanian, Palestinian | by request from the organizers |
 
-No corpus text is in this repository. [DATA.md](DATA.md) covers each licence, how to request access, what may and may not be published, and the data problems found in PADIC (Buckwalter encoding, rows misaligned by one) together with how they are handled.
+No corpus text is in this repository. [DATA.md](DATA.md) covers each licence, how to request access, what may and may not be published, and the data problems found and how they are handled: in PADIC, Buckwalter encoding and rows misaligned by one; in MADAR, CSV-escaped quotes and an MSA side tokenized with a space before every punctuation mark, unlike its dialect side.
 
 ## Method
 
@@ -39,8 +39,11 @@ Copy-source floor (the dialect input returned unchanged) on the full test sets:
 | | Moroccan | 361 | 5.57 | 33.50 |
 | | Palestinian | 512 | 19.08 | 46.49 |
 | | Syrian | 447 | 8.50 | 35.77 |
+| MADAR-26 | Amman | 200 | 3.65 | 24.91 |
+| | Salt | 200 | 3.84 | 24.88 |
+| | average of 25 cities | 5,000 | 3.88 | 24.57 |
 
-Dialect and MSA share much of their vocabulary, so doing nothing already scores 16 BLEU on average on Dial2MSA-Verified. Any system has to clear this floor, and the error analysis should check that a model isn't just copying its input.
+Dialect and MSA share much of their vocabulary, so doing nothing already scores 16 BLEU on average on Dial2MSA-Verified. On MADAR the same floor is under 4 BLEU, so its spoken-style dialect sentences are much further from their MSA references. Across the 25 MADAR cities, the floor ranges from 0.99 BLEU (Tunis) to 13.97 (Muscat). Any system has to clear this floor, and the error analysis should check that a model isn't just copying its input.
 
 ## Running it
 

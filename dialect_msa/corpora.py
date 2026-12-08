@@ -93,19 +93,49 @@ def _pick(header: list[str], candidates: tuple[str, ...]) -> str | None:
     return None
 
 
+_SPACE_BEFORE_PUNCT = re.compile(r"\s+([.,،؟?!:؛](?:\s|$|[.,،؟?!:؛\"]))")
+_QUOTED = re.compile(r'"\s*([^"]*?)\s*"')
+
+
+def _madar_text(raw: str) -> str:
+    """Undo two artefacts of the MADAR TSVs, on both the dialect and the MSA side.
+
+    1. Sentences containing quotes are stored CSV-escaped: "... "" X "" ." -> ... "X".
+    2. The MSA side is tokenized, with a space before every punctuation mark
+       ("منذ عام ."), while the dialect side mostly is not, and nor are the other
+       corpora. Left as is, a fine-tuned model would gain BLEU by learning that
+       spacing, which prompted models can't, so punctuation is attached here.
+    """
+    s = raw.strip()
+    if len(s) >= 2 and s[0] == s[-1] == '"':
+        s = s[1:-1].replace('""', '"')
+    s = _QUOTED.sub(r'"\1"', s)
+    prev = None
+    while prev != s:  # repeat for runs like " ؟ !"
+        prev, s = s, _SPACE_BEFORE_PUNCT.sub(r"\1", s)
+    return clean_whitespace(s)
+
+
 def load_madar(root: str | Path) -> Iterator[dict]:
     """MADAR Parallel Corpus (Bouamor et al., 2018).
 
-    Written for the v1.1 release layout: one TSV per city (MADAR.corpus.<City>.tsv)
-    with columns sentID.BTEC, split, lang, sent, and split values such as
-    corpus-26-train / corpus-6-test. If your copy differs, the error below shows
-    what was found; adapt this function to it.
+    Written for the v1.1 release (MADAR.Parallel-Corpora-Public-Version1.1-25MAR2021):
+    one TSV per city, MADAR_Corpus/MADAR.corpus.<City>.tsv, with columns
+    sentID.BTEC, split, lang, sent. The split column follows the MADAR shared task:
+
+      corpus-6-train, corpus-6-dev          -> madar6 train / dev (Doha, Beirut, Cairo,
+                                               Tunis, Rabat: 9,000 / 1,000 sentences)
+      corpus-6-test-corpus-26-train|dev|test -> madar26 train / dev / test (all 25 cities:
+                                               1,600 / 200 / 200 sentences)
+
+    Corpus-6 has no test split of its own: its test set is the Corpus-26 sentences.
+    MADAR.corpus.English.index.tsv and French.index.tsv hold IDs only and are skipped.
     """
     root = Path(root)
     files = sorted(root.rglob("*.tsv"))
     if not files:
         raise FileNotFoundError(f"No .tsv files under {root}. Unzip the MADAR download there.")
-    rows = []  # (corpus, split, sent_id, code, text)
+    rows = []  # (corpus, split, raw split label, sent_id, code, text)
     for path in files:
         with open(path, encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
@@ -114,23 +144,31 @@ def load_madar(root: str | Path) -> Iterator[dict]:
             split_col = _pick(header, ("split",))
             text_col = _pick(header, ("sent", "sentence", "text"))
             lang_col = _pick(header, ("lang", "city", "dialect"))
+            if ".index." in path.name.lower() and not text_col:
+                continue  # English/French ID lists: the text is not distributed
             if not (id_col and split_col and text_col):
                 raise ValueError(
                     f"{path.name}: expected columns like sentID.BTEC, split, lang, sent; got {header}."
                 )
             file_city = re.search(r"corpus\.([A-Za-z-]+)\.tsv$", path.name)
             for row in reader:
-                m = re.match(r"corpus-(\d+)-(train|dev|test)$", row[split_col].strip())
-                if not m:
-                    raise ValueError(f"{path.name}: unexpected split value {row[split_col]!r}.")
+                label = row[split_col].strip()
+                m6 = re.fullmatch(r"corpus-6-(train|dev)", label)
+                m26 = re.fullmatch(r"corpus-6-test-corpus-26-(train|dev|test)", label)
+                if m6:
+                    corpus, split = "madar6", m6.group(1)
+                elif m26:
+                    corpus, split = "madar26", m26.group(1)
+                else:
+                    raise ValueError(f"{path.name}: unexpected split value {label!r}.")
                 city = row[lang_col] if lang_col else (file_city.group(1) if file_city else "")
-                rows.append((f"madar{m.group(1)}", m.group(2), row[id_col].strip(),
-                             _madar_code(city), clean_whitespace(row[text_col])))
-    msa = {(c, s, i): t for c, s, i, code, t in rows if code == "MSA"}
+                rows.append((corpus, split, label, row[id_col].strip(),
+                             _madar_code(city), _madar_text(row[text_col])))
+    msa = {(c, s, i): t for c, s, _, i, code, t in rows if code == "MSA"}
     if not msa:
         raise ValueError("No MSA rows found in the MADAR files, so there are no targets.")
     seen = set()
-    for corpus, split, sent_id, code, text in rows:
+    for corpus, split, _, sent_id, code, text in rows:
         if code == "MSA" or not text:
             continue
         target = msa.get((corpus, split, sent_id))

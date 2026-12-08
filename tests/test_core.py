@@ -90,18 +90,37 @@ def test_hash_split_is_deterministic_and_roughly_80_10_10():
 
 
 def _write_madar(tmp_path):
+    # same layout as the v1.1 release
     header = "sentID.BTEC\tsplit\tlang\tsent\n"
-    msa = header + "1\tcorpus-26-train\tMSA\tماذا تريد\n2\tcorpus-26-test\tMSA\tأين المحطة\n"
-    amm = header + "1\tcorpus-26-train\tAMM\tشو بدك\n2\tcorpus-26-test\tAMM\tوين المحطة\n"
-    (tmp_path / "MADAR.corpus.MSA.tsv").write_text(msa, encoding="utf-8")
-    (tmp_path / "MADAR.corpus.Amman.tsv").write_text(amm, encoding="utf-8")
+    msa = header + ("0\tcorpus-6-train\tMSA\tشكرا لك\n"
+                    "1\tcorpus-6-test-corpus-26-train\tMSA\tماذا تريد\n"
+                    "2\tcorpus-6-test-corpus-26-test\tMSA\tأين المحطة\n")
+    cai = header + "0\tcorpus-6-train\tCAI\tمتشكر\n1\tcorpus-6-test-corpus-26-train\tCAI\tعايز ايه\n"
+    amm = header + "1\tcorpus-6-test-corpus-26-train\tAMM\tشو بدك\n2\tcorpus-6-test-corpus-26-test\tAMM\tوين المحطة\n"
+    index = "sentID.BTEC\tsplit\tlang\n0\tcorpus-6-train\tEN\n"
+    folder = tmp_path / "MADAR_Corpus"
+    folder.mkdir()
+    for name, text in (("MSA", msa), ("Cairo", cai), ("Amman", amm), ("English.index", index)):
+        (folder / f"MADAR.corpus.{name}.tsv").write_text(text, encoding="utf-8")
 
 
 def test_madar_loader_pairs_on_sentence_id_and_split(tmp_path):
     _write_madar(tmp_path)
-    recs = {r["split"]: r for r in load_madar(tmp_path)}
-    assert recs["train"]["src"] == "شو بدك" and recs["train"]["refs"] == ["ماذا تريد"]
-    assert recs["test"]["corpus"] == "madar26" and recs["test"]["region"] == "LEV"
+    recs = {(r["corpus"], r["dialect"], r["split"]): r for r in load_madar(tmp_path)}
+    assert set(recs) == {("madar6", "CAI", "train"), ("madar26", "CAI", "train"),
+                         ("madar26", "AMM", "train"), ("madar26", "AMM", "test")}
+    assert recs["madar26", "AMM", "train"]["src"] == "شو بدك"
+    assert recs["madar26", "AMM", "train"]["refs"] == ["ماذا تريد"]
+    assert recs["madar6", "CAI", "train"]["refs"] == ["شكرا لك"]
+    assert recs["madar26", "AMM", "test"]["region"] == "LEV"
+
+
+def test_madar_text_unescapes_quotes_and_attaches_punctuation():
+    from dialect_msa.corpora import _madar_text
+    assert _madar_text('"نحن في محطة "" جونز ستريت "" ."') == 'نحن في محطة "جونز ستريت".'
+    assert _madar_text("دجاج ، من فضلك .") == "دجاج، من فضلك."
+    assert _madar_text("هل لديكم مقاعد ؟ !") == "هل لديكم مقاعد؟!"
+    assert _madar_text("وين المحطة؟") == "وين المحطة؟"
 
 
 def test_madar_loader_reports_unexpected_layout(tmp_path):

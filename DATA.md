@@ -25,6 +25,15 @@ Bouamor et al., *The MADAR Arabic Dialect Corpus and Lexicon*, LREC 2018. The co
 
 The English and French sides are not distributed (copyright on BTEC). This project doesn't need them.
 
+**What the v1.1 files look like, and how they are used**
+- **Files.** `MADAR_Corpus/MADAR.corpus.<City>.tsv` has one file per city plus MSA, with columns `sentID.BTEC`, `split`, `lang` (a city code such as `AMM`) and `sent`. The English and French `.index.tsv` files hold IDs only and are skipped.
+- **Windows extraction.** The zip also contains macOS metadata (`__MACOSX/` and a file named `Icon` followed by a carriage return). Windows can't create that file name; skip it, as it isn't data.
+- **Splits.** The `split` column follows the MADAR shared task. `corpus-6-train` and `corpus-6-dev` become **madar6** train and dev: 9,000 and 1,000 sentences for Doha, Beirut, Cairo, Tunis and Rabat. `corpus-6-test-corpus-26-train`, `-dev` and `-test` become **madar26** train, dev and test: 1,600, 200 and 200 sentences for all 25 cities. Corpus-6 has no test split of its own. Every sentence ID has the same split in all files, and dialect sentences are paired with MSA by ID.
+- **Cleaning.** `corpora._madar_text` fixes two artefacts on both sides of every pair:
+  - 455 sentences that contain quotes are stored CSV-escaped (`"... "" X "" ."`).
+  - The MSA side is tokenized, with a space before every punctuation mark in all sentences, while 87–95% of dialect sentences have none. Unfixed, a fine-tuned model would gain BLEU just by learning that spacing, which prompted models can't, so punctuation is attached to the preceding word.
+- **After processing:** madar26 has 1,583–1,596 train, 200 dev and 200 test pairs per city. madar6 has about 8,900 train and 1,000 dev pairs per city. The madar26 test set (5,000 pairs) is also its part of `test_small.jsonl`.
+
 **What the licence says.** It is "a license to use and copy this dataset and its documentation solely for your internal research and evaluation purposes". It grants no right to sublicense or further distribute, no right to modify the dataset, and no right to assign the licence. The copyright notice must appear in all internal copies. Commercial use goes through CMU's technology transfer office.
 
 **In practice**
