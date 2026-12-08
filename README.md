@@ -61,7 +61,7 @@ python -m pytest tests
 2. Import [notebooks/01_prompting_baselines.ipynb](notebooks/01_prompting_baselines.ipynb). Set the accelerator to GPU T4, turn Internet on, attach the dataset, and run it.
 3. Import [notebooks/02_qlora_train.ipynb](notebooks/02_qlora_train.ipynb). It runs a 30-step timing run first and prints the projected training time and peak GPU memory, then trains, translates the test sample and scores it.
 
-The notebooks clone this repository and call the same modules as the local commands. Training settings live in [configs/](configs/); any value can be overridden with `--set key=value`.
+The notebooks clone this repository and call the same modules as the local commands. If the repository is private, download it from GitHub as a ZIP, upload that as a second private Kaggle dataset and attach it; the notebooks use an attached copy instead of cloning, and find both datasets wherever Kaggle mounts them. Training settings live in [configs/](configs/); any value can be overridden with `--set key=value`.
 
 ## Layout
 
