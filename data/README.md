@@ -22,4 +22,4 @@ Each line of a processed file is one sentence:
  "split": "test", "src": "<dialect sentence>", "refs": ["<MSA reference>", "..."]}
 ```
 
-To train on Kaggle, upload the contents of `processed/` as a **private** Kaggle dataset named `dialect-msa-processed`. If it contains MADAR data, it must stay private, and so must every notebook that reads it.
+To train on Kaggle, upload the contents of `processed/` as a **private** Kaggle dataset named `dialect-msa`. If it contains MADAR data, it must stay private, and so must every notebook that reads it.

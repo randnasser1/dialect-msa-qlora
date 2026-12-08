@@ -60,7 +60,7 @@ python -m pytest tests
 ```
 
 **On Kaggle (T4): prompting and training**
-1. Upload the contents of `data/processed/` as a **private** Kaggle dataset named `dialect-msa-processed`.
+1. Upload the contents of `data/processed/` as a **private** Kaggle dataset named `dialect-msa`.
 2. Import [notebooks/01_prompting_baselines.ipynb](notebooks/01_prompting_baselines.ipynb). Set the accelerator to GPU T4, turn Internet on, attach the dataset, and run it.
 3. Import [notebooks/02_qlora_train.ipynb](notebooks/02_qlora_train.ipynb). It runs a 30-step timing run first and prints the projected training time and peak GPU memory, then trains, translates the test sample and scores it.
 
