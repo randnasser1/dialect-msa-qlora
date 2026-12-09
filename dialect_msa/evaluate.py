@@ -19,6 +19,7 @@ from pathlib import Path
 from sacrebleu.metrics import BLEU, CHRF
 
 from .arabic import normalize_arabic
+from .prompts import clean_output
 
 
 def _ref_streams(refs: list[list[str]]) -> list[list[str | None]]:
@@ -46,8 +47,12 @@ def load_preds(path: Path) -> list[dict]:
         return [json.loads(l) for l in f if l.strip()]
 
 
-def evaluate_file(path: Path) -> list[dict]:
+def evaluate_file(path: Path, reclean: bool = False) -> list[dict]:
     preds = load_preds(path)
+    if reclean:  # re-apply the current clean_output to the saved raw generations
+        for p in preds:
+            if "raw_output" in p:
+                p["hyp"] = clean_output(p["raw_output"])
     groups = defaultdict(list)
     for p in preds:
         groups[(p["corpus"], p["dialect"])].append(p)
@@ -88,11 +93,14 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("preds", nargs="+", help="prediction JSONL files; the file name is the system name")
     ap.add_argument("--out", default="results")
+    ap.add_argument("--reclean", action="store_true",
+                    help="recompute hyp from raw_output with the current prompts.clean_output "
+                         "(for predictions made before a change to it)")
     args = ap.parse_args(argv)
 
     rows = []
     for p in args.preds:
-        rows += evaluate_file(Path(p))
+        rows += evaluate_file(Path(p), reclean=args.reclean)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     fields = ["system", "corpus", "dialect", "n", "bleu", "chrf++", "bleu_norm", "chrf++_norm"]

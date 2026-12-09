@@ -84,12 +84,31 @@ def encode_for_training(tokenizer, src: str, tgt: str, dialect: str | None,
 _LABEL = re.compile(r"^\s*(?:MSA|Translation|الترجمة|الفصحى|بالفصحى)\s*[:：]\s*", re.IGNORECASE)
 
 
+_ARABIC_LETTER = re.compile(r"[ء-ي]")
+_CJK = re.compile(r"[぀-ヿ一-鿿가-힯]")  # word counts mean nothing without spaces
+
+
+def _is_intro(line: str) -> bool:
+    return (line.endswith((":", "：")) and not _CJK.search(line)
+            and (not _ARABIC_LETTER.search(line) or len(line.split()) <= 4))
+
+
 def clean_output(text: str) -> str:
-    """First non-empty line, without a leading label or wrapping quotes."""
+    """First non-empty line, without a leading label or wrapping quotes.
+
+    A line that ends in a colon, is followed by more text, and has no Arabic or
+    at most four words is an introduction ("The sentence in Modern Standard
+    Arabic is:", "سأترجمها إلى:"), so the next line is taken instead. Longer
+    Arabic lines ending in a colon are kept: they are usually a translation that
+    drifts into another language, and the next line is the drift.
+    """
     lines = [l.strip() for l in text.strip().splitlines() if l.strip()]
     if not lines:
         return ""
-    line = _LABEL.sub("", lines[0]).strip()
+    i = 0
+    while i < len(lines) - 1 and _is_intro(lines[i]):
+        i += 1
+    line = _LABEL.sub("", lines[i]).strip()
     if len(line) > 1 and line[0] == line[-1] and line[0] in "\"'«“":
         line = line[1:-1].strip()
     if line.startswith("«") and line.endswith("»"):

@@ -48,6 +48,14 @@ def test_clean_output():
     assert clean_output('"أنا ذاهب"') == "أنا ذاهب"
     assert clean_output("«أنا ذاهب»") == "أنا ذاهب"
     assert clean_output("\n\n") == ""
+    # an introduction line ending in a colon is skipped
+    assert clean_output('The sentence in Modern Standard Arabic is:\n\n"عذراً، لا أستطيع."') == "عذراً، لا أستطيع."
+    assert clean_output("الترجمة:\nأنا ذاهب") == "أنا ذاهب"
+    assert clean_output("سأترجمها إلى:\nأنا ذاهب") == "أنا ذاهب"
+    assert clean_output("أنا ذاهب:") == "أنا ذاهب:"  # nothing follows, so it is the answer
+    # a long Arabic line, or one with CJK, that ends in a colon is kept, not the drift after it
+    assert clean_output("كان المفترض أن تأخذ الرحلة رقم ثمانية، يمكنني:\n你本应该") == \
+        "كان المفترض أن تأخذ الرحلة رقم ثمانية، يمكنني:"
 
 
 class CharTokenizer:
@@ -157,3 +165,7 @@ def test_prepare_data_leakage_guard(tmp_path):
     assert [r["src"] for r in kept] == ["وين رايح"]
     stats = json.loads((out / "stats.json").read_text(encoding="utf-8"))
     assert stats["train_pairs_removed_by_leakage_guard"] == {"toy": 1}
+
+
+def test_clean_output_keeps_cjk_drift_lines():
+    assert clean_output("كان你应该翻译为：\n你应该预订") == "كان你应该翻译为："
